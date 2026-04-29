@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Gestión Educativa - Monolito V11.4.9 (Producción Final)</title>
+    <title>Sistema de Gestión Educativa - Monolito V11.4.10 (Core Fix Final)</title>
     <!-- Neutralizador del error 404 del Favicon -->
     <link rel="icon" href="data:image/x-icon;base64,">
     
@@ -418,7 +418,7 @@
         };
 
         // ============================================================================
-        // APP FLOW (Arranque de la Vida Molecular)
+        // APP FLOW (Arranque de la Vida Molecular) - CORREGIDO (Restauración de UI Switchers)
         // ============================================================================
         const AppFlow = {
             async init() {
@@ -435,6 +435,15 @@
                 } else {
                     this.startAuth();
                 }
+            },
+            startAuth() {
+                UIManager.clearAuthForm();
+                UIManager.switchView('auth');
+            },
+            async startDashboard() {
+                UIManager.switchView('dashboard');
+                await DataEngine.loadProfile();
+                UIManager.renderProfile();
             }
         };
 
