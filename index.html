@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Gestión Educativa - Monolito V11.4.7 (GitHub Edition)</title>
+    <title>Sistema de Gestión Educativa - Monolito V11.4.8 (Core Fix)</title>
+    <!-- Neutralizador del error 404 del Favicon -->
+    <link rel="icon" href="data:image/x-icon;base64,">
+    
     <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <style>
         :root {
@@ -149,10 +152,11 @@
             SUPABASE_ANON_KEY: 'sb_publishable_z_reYQV1usfwHwd4IQleUg_EwOWnhwy'
         };
 
-        let supabase = null;
+        // RESOLUCIÓN DE ERROR V11.4.8: Evitamos colisión con la variable global 'supabase' del CDN
+        let supabaseClient = null; 
         try {
             HUD.log('Instanciando cliente de Supabase...');
-            supabase = window.supabase.createClient(Config.SUPABASE_URL, Config.SUPABASE_ANON_KEY);
+            supabaseClient = window.supabase.createClient(Config.SUPABASE_URL, Config.SUPABASE_ANON_KEY);
             HUD.log('Cliente Supabase instanciado en memoria.');
         } catch (e) {
             HUD.log(`ERROR FATAL DE INSTANCIACIÓN: Revisa que TU_SUPABASE_URL sea correcta.`);
@@ -230,11 +234,11 @@
         // ============================================================================
         const DataEngine = {
             async loadProfile() {
-                if (!StateManager.user || !supabase) return;
+                if (!StateManager.user || !supabaseClient) return;
                 UIManager.toggleLoader('dash', true);
                 HUD.log('Ejecutando SELECT sobre ces_usuarios...');
                 try {
-                    const { data, error } = await supabase.from('ces_usuarios').select('*').eq('id', StateManager.user.id).single();
+                    const { data, error } = await supabaseClient.from('ces_usuarios').select('*').eq('id', StateManager.user.id).single();
                     if (error && error.code !== 'PGRST116') throw error;
                     if (data) {
                         HUD.log('Lectura de perfil correcta. Inyectando en UI...');
@@ -250,7 +254,7 @@
                 }
             },
             async saveProfile() {
-                if (!StateManager.user || !supabase) return;
+                if (!StateManager.user || !supabaseClient) return;
                 UIManager.toggleLoader('dash', true);
                 HUD.log('Ejecutando UPSERT sobre ces_usuarios...');
                 
@@ -264,7 +268,7 @@
                 };
 
                 try {
-                    const { error } = await supabase.from('ces_usuarios').upsert(profileToSave);
+                    const { error } = await supabaseClient.from('ces_usuarios').upsert(profileToSave);
                     if (error) throw error;
                     
                     HUD.log('Escritura UPSERT exitosa.');
@@ -285,12 +289,12 @@
         // ============================================================================
         const AuthGateway = {
             async login(email, password) {
-                if(!supabase) return false;
+                if(!supabaseClient) return false;
                 UIManager.toggleLoader('auth', true, 'Conectando...');
                 HUD.log(`Iniciando flujo LOGIN para: ${email}`);
                 
                 try {
-                    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
                     if (error) throw error;
                     
                     HUD.log(`Autenticación autorizada por Supabase.`);
@@ -307,7 +311,7 @@
             },
             
             async register(email, password) {
-                if(!supabase) return false;
+                if(!supabaseClient) return false;
                 
                 if (password.length < 6) { HUD.log('Fallo validación: Password débil'); return UIManager.showToast('La contraseña requiere mínimo 6 caracteres', 'warning'); }
                 if (!email.includes('@')) { HUD.log('Fallo validación: Email mal formado'); return UIManager.showToast('Formato de correo inválido', 'warning'); }
@@ -316,7 +320,7 @@
                 HUD.log(`Iniciando flujo SIGNUP para: ${email}`);
                 
                 try {
-                    const { data, error } = await supabase.auth.signUp({ email, password });
+                    const { data, error } = await supabaseClient.auth.signUp({ email, password });
                     if (error) throw error;
                     
                     if (data.user && !data.session) {
@@ -343,11 +347,11 @@
             },
             
             async logout() {
-                if(!supabase) return;
+                if(!supabaseClient) return;
                 UIManager.toggleLoader('dash', true);
                 HUD.log('Ejecutando purga de sesión (SignOut)...');
                 try {
-                    await supabase.auth.signOut();
+                    await supabaseClient.auth.signOut();
                     StateManager.setSession(null);
                     HUD.log('Sesión destruida exitosamente.');
                 } catch (err) {
@@ -358,10 +362,10 @@
             },
             
             async checkCurrentSession() {
-                if(!supabase) return false;
+                if(!supabaseClient) return false;
                 HUD.log('Verificando tokens de sesión locales...');
                 try {
-                    const { data: { session }, error } = await supabase.auth.getSession();
+                    const { data: { session }, error } = await supabaseClient.auth.getSession();
                     if(error) throw error;
                     StateManager.setSession(session);
                     return session !== null;
@@ -427,7 +431,7 @@
                     UIManager.showToast('Aviso: Configura la URL de Supabase en el código.', 'error');
                 }
                 
-                if(supabase) {
+                if(supabaseClient) {
                     const isLogged = await AuthGateway.checkCurrentSession();
                     if (isLogged) {
                         this.startDashboard();
