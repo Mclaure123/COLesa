@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Gestión Educativa - Monolito V11.4.8 (Core Fix)</title>
+    <title>Sistema de Gestión Educativa - Monolito V11.4.9 (Producción Final)</title>
     <!-- Neutralizador del error 404 del Favicon -->
     <link rel="icon" href="data:image/x-icon;base64,">
     
@@ -145,21 +145,20 @@
         };
 
         // ============================================================================
-        // NÚCLEO DE DATOS Y CONEXIÓN
+        // NÚCLEO DE DATOS Y CONEXIÓN (AUTO-CONFIGURADO FINAL)
         // ============================================================================
         const Config = {
-            SUPABASE_URL: 'TU_SUPABASE_URL', // <-- DEBES CAMBIAR ESTO ANTES DE SUBIR A GITHUB
+            SUPABASE_URL: 'https://kmxvtvvcuqamrhabwetv.supabase.co',
             SUPABASE_ANON_KEY: 'sb_publishable_z_reYQV1usfwHwd4IQleUg_EwOWnhwy'
         };
 
-        // RESOLUCIÓN DE ERROR V11.4.8: Evitamos colisión con la variable global 'supabase' del CDN
         let supabaseClient = null; 
         try {
             HUD.log('Instanciando cliente de Supabase...');
             supabaseClient = window.supabase.createClient(Config.SUPABASE_URL, Config.SUPABASE_ANON_KEY);
-            HUD.log('Cliente Supabase instanciado en memoria.');
+            HUD.log('Cliente Supabase instanciado en memoria de Producción.');
         } catch (e) {
-            HUD.log(`ERROR FATAL DE INSTANCIACIÓN: Revisa que TU_SUPABASE_URL sea correcta.`);
+            HUD.log(`ERROR FATAL DE INSTANCIACIÓN: Revisa las políticas CORS si estás en web.`);
             console.error(e);
         }
 
@@ -426,11 +425,6 @@
                 EventBus.init();
                 HUD.log('Eventos armados.');
                 
-                if (Config.SUPABASE_URL === 'TU_SUPABASE_URL') {
-                    HUD.log('ALERTA: TU_SUPABASE_URL no ha sido reemplazada. La conexión fallará.');
-                    UIManager.showToast('Aviso: Configura la URL de Supabase en el código.', 'error');
-                }
-                
                 if(supabaseClient) {
                     const isLogged = await AuthGateway.checkCurrentSession();
                     if (isLogged) {
@@ -441,15 +435,6 @@
                 } else {
                     this.startAuth();
                 }
-            },
-            startAuth() {
-                UIManager.clearAuthForm();
-                UIManager.switchView('auth');
-            },
-            async startDashboard() {
-                UIManager.switchView('dashboard');
-                await DataEngine.loadProfile();
-                UIManager.renderProfile();
             }
         };
 
